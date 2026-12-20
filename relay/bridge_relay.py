@@ -58,7 +58,11 @@ def file_time(p: Path):
         d, hh, mm, ss = m.group(1), m.group(2), m.group(3), m.group(4) or "00"
         try:
             local = dt.datetime.fromisoformat(f"{d}T{hh}:{mm}:{ss}")
-            return int(local.astimezone().timestamp() * 1000)
+            t = int(local.astimezone().timestamp() * 1000)
+            # A name stamped in the future (usually a UTC time read as local) would sort below newer
+            # messages; trust the file's modified time instead.
+            if t <= (dt.datetime.now().timestamp() + 300) * 1000:
+                return t
         except ValueError:
             pass
     return int(p.stat().st_mtime * 1000)

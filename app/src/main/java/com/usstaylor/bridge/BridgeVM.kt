@@ -92,7 +92,7 @@ class BridgeVM(app: Application) : AndroidViewModel(app) {
             val o = JSONObject(storeFile.readText())
             o.optJSONArray("messages")?.let { a -> for (i in 0 until a.length()) messages += Msg.fromStore(a.getJSONObject(i)) }
             o.optJSONObject("lastSeen")?.let { s -> s.keys().forEach { k -> lastSeen[k] = s.getLong(k) } }
-            sinceMs = o.optLong("since", 0L)
+            sinceMs = o.optLong("since", 0L).coerceAtMost(System.currentTimeMillis())
         }
         messages.sortBy { it.time }
     }
@@ -136,7 +136,11 @@ class BridgeVM(app: Application) : AndroidViewModel(app) {
         val url = relayUrl; if (url.isBlank()) return
         val r = Relay(url, relayKey)
         try {
-            val since = (sinceMs - 10 * 60_000).coerceAtLeast(0)
+            // Ask for a wide window, not just "after the newest message seen": one mailbox file stamped in the
+            // future (e.g. a UTC time read as local) would otherwise hide every newer message until that time passed.
+            // Messages merge by id, so the overlap costs nothing but bandwidth.
+            val now = System.currentTimeMillis()
+            val since = if (messages.none { it.state == "SENT" }) 0L else (minOf(sinceMs, now) - 3L * 24 * 3600_000).coerceAtLeast(0)
             val got = withContext(Dispatchers.IO) { r.get("/api/messages?since=$since") }
             val arr = got.optJSONArray("messages") ?: JSONArray()
             val incoming = (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let(Msg::fromRelay) }
@@ -183,7 +187,7 @@ class BridgeVM(app: Application) : AndroidViewModel(app) {
             } else {
                 messages += m; changed = true
             }
-            if (m.time > sinceMs) sinceMs = m.time
+            if (m.time > sinceMs && m.time <= System.currentTimeMillis() + 5 * 60_000) sinceMs = m.time
         }
         if (changed) {
             messages.sortBy { it.time }
