@@ -122,7 +122,10 @@ object Updater {
             val o = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
             val sha = o.getString("sha")
             if (sha.equals(built, ignoreCase = true)) return null
-            val msg = o.optJSONObject("commit")?.optString("message").orEmpty().trim()
+            // Commit message without its trailer lines (Co-Authored-By and the like).
+            val msg = o.optJSONObject("commit")?.optString("message").orEmpty().lines()
+                .filterNot { Regex("^[A-Za-z-]+: \\S").containsMatchIn(it) && it.substringBefore(':').contains('-') }
+                .joinToString("\n").trim()
             return Release(
                 tag = sha.take(7), version = "build ${sha.take(7)}", notes = msg,
                 apkUrl = "https://raw.githubusercontent.com/${repo.trim()}/$sha/desktop/packaging/get-taylor-bridge.sh",
