@@ -24,6 +24,16 @@ The Java runtime is bundled; nothing else needs installing.
   `~/.local/share/taylor-bridge/`.
 
 ## Updates
+The **▲ UPDATE** pill is always in the header, under the version. It lights orange when an update is
+waiting; otherwise a click checks right away (the app also checks at launch and every 30 minutes).
+
+**Copies installed with the one-line installer (Omarchy/Arch):**
+`curl -fsSL https://raw.githubusercontent.com/rickedtt/agent-crew-chat-phone-app/main/desktop/packaging/get-taylor-bridge.sh | sh`
+These follow a branch (main by default). When it has a newer commit than the one the app was built
+from, UPDATE rebuilds and reinstalls from that commit for this user, no password and no GitHub release
+needed, then offers RESTART. The build log is in `~/.cache/taylor-bridge/updates/update.log`.
+
+**Packaged copies (.deb, release tarball):**
 The UPDATE pill reads the releases of the repository set under SETUP and offers the newest
 non-prerelease that carries a Linux package. A .deb install in /opt takes the `.deb` (installed with
 `pkexec dpkg -i`, the desktop's own password prompt); every other install takes the tarball and swaps
