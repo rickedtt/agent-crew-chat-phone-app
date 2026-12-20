@@ -43,6 +43,8 @@ OUT_LANE = {
 LANE_RE = re.compile(r"^(?P<a>[a-z0-9'-]+?)-to-(?P<b>[a-z0-9'-]+)$")
 STAMP_RE = re.compile(r"(\d{4}-\d{2}-\d{2})[-T_](\d{2})(\d{2})(\d{2})?")
 MAX_TEXT = 6000
+# The "Thomas — <ISO time>" line the relay writes on the Captain's messages; the app shows its own 12-hour time.
+HEADER_RE = re.compile(r"\A\s*Thomas\s+[—-]\s+\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+\s*\n+")
 MAX_ATTACH = 8 * 1024 * 1024
 
 
@@ -95,6 +97,8 @@ class Relay:
                     text = f.read_text(errors="replace")
                 except OSError:
                     continue
+                if frm == "captain":
+                    text = HEADER_RE.sub("", text, count=1)
                 if len(text) > MAX_TEXT:
                     text = text[:MAX_TEXT] + "\n[...truncated by relay...]"
                 meta = self.index.get(rid, {})

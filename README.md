@@ -13,7 +13,7 @@ Design spec: the "USS Taylor Bridge design spec" artifact in the Crew chat proje
 * **SETUP**: relay address, access key, update repository.
 
 Rules the app keeps: 12-hour clock everywhere; no invented figures (anything not reported reads
-NO DATA / NO REPORT); dark only. The stardate shows a dash until a formula is agreed.
+NO DATA / NO REPORT); dark only. The stardate is year.day-of-year from the phone's clock (Dec 20, 2026 = 2026.354), the form the 2009 films used.
 
 ## Installing
 Download the APK from the latest release and open it on the phone. Android asks once to allow
@@ -29,7 +29,7 @@ The repository must be public for this to work without a token. No token is ever
 To publish a release:
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. Build signed: `TB_KEYSTORE=... TB_KEYSTORE_PASSWORD=... ./gradlew assembleRelease`
-3. Create release `vX.Y`, attach `taylor-bridge-vX.Y.apk` and `taylor-bridge-vX.Y.apk.sha256`, notes in the body.
+3. Copy the APK and its .sha256 into `dist/`, add `dist/notes-vX.Y.md`, commit, then push tag `vX.Y`. The workflow publishes the release. Other files (Linux builds) may be added to the same release; the app matches the checksum to the APK by name.
 
 **Every release must be signed with the same keystore**, or Android refuses the update. The keystore is
 not in this repository; it is kept in the Crew chat project files.

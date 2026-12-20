@@ -51,8 +51,9 @@ fun Header(vm: BridgeVM) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 T("STARDATE", lc(10.sp, weight = androidx.compose.ui.text.font.FontWeight.SemiBold))
-                // Formula not agreed yet, so no number is shown.
-                T("—", lc(26.sp))
+                var now by remember { mutableStateOf(System.currentTimeMillis()) }
+                LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); now = System.currentTimeMillis() } }
+                T(com.usstaylor.bridge.data.stardate(now), lc(22.sp), maxLines = 1)
             }
             Spacer(Modifier.height(5.dp))
             // Tap the version pill to check for an update.

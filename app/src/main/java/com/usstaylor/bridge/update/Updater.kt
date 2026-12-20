@@ -63,15 +63,13 @@ object Updater {
             val tag = o.optString("tag_name")
             if (!isNewer(tag, current)) return null
             val assets = o.optJSONArray("assets") ?: throw IOException("Release $tag has no files")
-            var apk: JSONObject? = null
-            var sha: String? = null
-            for (i in 0 until assets.length()) {
-                val a = assets.getJSONObject(i)
-                val n = a.optString("name").lowercase()
-                if (n.endsWith(".apk") && apk == null) apk = a
-                if (n.endsWith(".sha256")) sha = a.optString("browser_download_url")
-            }
-            apk ?: throw IOException("Release $tag has no APK attached")
+            val all = (0 until assets.length()).map { assets.getJSONObject(it) }
+            val apk = all.firstOrNull { it.optString("name").lowercase().endsWith(".apk") }
+                ?: throw IOException("Release $tag has no APK attached")
+            // The checksum must belong to this APK by name; releases also carry Linux files and their checksums.
+            val shaName = apk.optString("name") + ".sha256"
+            val sha = all.firstOrNull { it.optString("name").equals(shaName, ignoreCase = true) }
+                ?.optString("browser_download_url")
             return Release(
                 tag = tag, version = tag.removePrefix("v").removePrefix("V"),
                 notes = o.optString("body").trim(),
