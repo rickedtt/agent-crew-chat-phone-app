@@ -17,7 +17,7 @@ import com.usstaylor.bridge.Emblem
 
 /** Original role emblems, flat line art on a 24-unit grid (same drawings as the design spec). */
 @Composable
-fun EmblemIcon(e: Emblem, modifier: Modifier, color: Color = L.Black) {
+fun EmblemIcon(e: Emblem, modifier: Modifier, color: Color = L.OnFill) {
     Canvas(modifier) {
         val k = size.minDimension / 24f
         val dx = (size.width - 24f * k) / 2f

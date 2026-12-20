@@ -116,7 +116,7 @@ fun Bubble(text: String, color: Color) {
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min)
                 .clip(RoundedCornerShape(12.dp, 12.dp, 12.dp, 4.dp))
-                .border(1.dp, color, RoundedCornerShape(12.dp, 12.dp, 12.dp, 4.dp))
+                .border(1.dp, L.tint(color), RoundedCornerShape(12.dp, 12.dp, 12.dp, 4.dp))
                 .background(L.Bubble),
         ) {
             Box(Modifier.width(5.dp).fillMaxHeight().background(color))
@@ -151,11 +151,11 @@ private fun MissionTrack(vm: BridgeVM) {
                 val later = m != null && !now && !done
                 Box(
                     Modifier.clip(RoundedCornerShape(50))
-                        .then(if (now) Modifier.background(s.color) else Modifier.border(1.dp, s.color.copy(alpha = if (later) 0.4f else 1f), RoundedCornerShape(50)))
+                        .then(if (now) Modifier.background(s.color) else Modifier.border(1.dp, L.tint(s.color).copy(alpha = if (later) 0.4f else 1f), RoundedCornerShape(50)))
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                 ) {
                     T((if (done) "✓ " else "") + s.label.uppercase(),
-                        lc(9.sp, if (now) L.Black else s.color.copy(alpha = if (later) 0.4f else 1f)), maxLines = 1)
+                        lc(9.sp, if (now) L.OnFill else s.color.copy(alpha = if (later) 0.4f else 1f)), maxLines = 1)
                 }
             }
         }
@@ -206,21 +206,21 @@ fun Dock(vm: BridgeVM, onAttach: () -> Unit) {
     val d = officer(vm.direct)
     val send = { vm.send(text); vm.draft = "" }
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp, top = 8.dp)) {
-        Box(Modifier.width(30.dp).height(96.dp).background(L.Orange, ElbowShape(18.dp, 18.dp, 22.dp, 10.dp, roundEnd = false, flipY = true)))
+        Box(Modifier.width(30.dp).height(96.dp).background(L.Frame, ElbowShape(18.dp, 18.dp, 22.dp, 10.dp, roundEnd = false, flipY = true)))
         Column(Modifier.weight(1f)) {
             Row(
-                Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(50)).background(L.Orange)
+                Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(50)).background(L.Frame)
                     .padding(start = 4.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).clickable(onClick = onAttach), contentAlignment = Alignment.Center) {
-                    T("+", lc(24.sp))
+                    T("+", lc(24.sp, L.Sky))
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (text.isEmpty()) T((if (d == null) "Message the Bridge" else "Message ${d.name}").uppercase(), lc(19.sp), maxLines = 1)
+                    if (text.isEmpty()) T((if (d == null) "Message the Bridge" else "Message ${d.name}").uppercase(), lc(19.sp, L.Mute), maxLines = 1)
                     BasicTextField(
                         value = text, onValueChange = { vm.draft = it },
-                        textStyle = body(16.sp, L.Black), cursorBrush = SolidColor(L.Black), maxLines = 4,
+                        textStyle = body(16.sp, L.Ink), cursorBrush = SolidColor(L.Sky), maxLines = 4,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { send() }),
                         modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
@@ -232,7 +232,7 @@ fun Dock(vm: BridgeVM, onAttach: () -> Unit) {
                     )
                 }
                 Row(
-                    Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(50)).border(2.5.dp, L.Black, RoundedCornerShape(50))
+                    Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(L.Sky)
                         .clickable(enabled = text.isNotBlank()) { send() }.padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -258,6 +258,6 @@ private fun PaperPlane(modifier: Modifier) {
         val p = androidx.compose.ui.graphics.Path().apply {
             moveTo(2 * k, 12 * k); lineTo(22 * k, 3 * k); lineTo(15 * k, 22 * k); lineTo(11 * k, 13 * k); close()
         }
-        drawPath(p, L.Black)
+        drawPath(p, L.OnFill)
     }
 }
