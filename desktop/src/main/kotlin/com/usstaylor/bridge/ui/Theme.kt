@@ -11,19 +11,19 @@ import androidx.compose.ui.unit.sp
 /** The twelve LCARS tokens from the design spec. Every screen pulls colour from here. */
 object L {
     val Black = Color(0xFF000000)
-    val Orange = Color(0xFFFF9966)
-    val Peach = Color(0xFFFFC49E)
-    val Sky = Color(0xFF6CA6D9)
-    val Lav = Color(0xFFB794E6)
-    val Gold = Color(0xFFE0C38C)
-    val Peri = Color(0xFF7078C8)
-    val Red = Color(0xFFE0694C)
-    val Tan = Color(0xFFC9A47E)
-    val Panel = Color(0xFF0D0E14)
-    val Bubble = Color(0xFF121318)
-    val Hair = Color(0xFF262838)
-    val Ink = Color(0xFFF2EFF5)
-    val Mute = Color(0xFF9AA0B4)
+    val Orange = Color(0xFFD9752E)
+    val Peach = Color(0xFFD89A6A)
+    val Sky = Color(0xFF4F8CC4)
+    val Lav = Color(0xFF8E7CC3)
+    val Gold = Color(0xFFC9A260)
+    val Peri = Color(0xFF6670B8)
+    val Red = Color(0xFFC4553A)
+    val Tan = Color(0xFFA88560)
+    val Panel = Color(0xFF0A0B10)
+    val Bubble = Color(0xFF0F1016)
+    val Hair = Color(0xFF1E2030)
+    val Ink = Color(0xFFE4E0EA)
+    val Mute = Color(0xFF8A90A3)
 }
 
 val Antonio = FontFamily(
