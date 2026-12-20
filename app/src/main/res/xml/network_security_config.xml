@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext is allowed so a relay on the Captain's home network (http://192.168.x.x) can work.
+     The app labels such a link UNENCRYPTED; it only says ENCRYPTED over https. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
