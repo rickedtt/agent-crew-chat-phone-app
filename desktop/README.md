@@ -1,0 +1,36 @@
+# USS Taylor Bridge for Linux
+
+Native Linux desktop edition of the Bridge app (Kotlin + Compose for Desktop, no WebView). Same LCARS
+screens as the Android app: BRIDGE, CREW, STATUS, LOG, SETUP, with all-hands and direct channels, the
+Mission Track, the 12-hour clock, NO DATA instead of guessed figures, and the same relay protocol
+(`../relay/RELAY.md`).
+
+## Installing
+* **Debian, Ubuntu, Mint, Pop!_OS:** download `taylor-bridge_X.Y.Z_amd64.deb` from the latest release and run
+  `sudo apt install ./taylor-bridge_X.Y.Z_amd64.deb`. It appears in the app menu as *USS Taylor Bridge*
+  and installs to `/opt/taylor-bridge`.
+* **Any other x86-64 distro:** unpack `taylor-bridge-X.Y.Z-linux-x64.tar.gz` and run `taylor-bridge/bin/taylor-bridge`.
+
+The Java runtime is bundled; nothing else needs installing.
+
+## Desktop differences from the phone
+* **Escape** works as Back; **F5** polls the relay now.
+* **Enter** sends; **Shift+Enter** starts a new line.
+* ATTACH opens the file picker (8 MB limit, as on the phone).
+* No VOICE pill: Linux has no built-in speech recogniser to hand off to.
+* Settings live in `~/.config/taylor-bridge/settings.json` (owner-only), chat history in
+  `~/.local/share/taylor-bridge/`.
+
+## Updates
+The UPDATE pill reads the releases of the repository set under SETUP and offers the newest release
+that carries a `.deb`. It downloads it, checks it against `<file>.deb.sha256` from the same release,
+and installs it with `pkexec dpkg -i` (the desktop's own password prompt), then offers RESTART.
+
+## Building a release
+Needs JDK 21 (with jpackage), Gradle, `dpkg-deb` and `fakeroot`.
+
+1. Raise `appVersion` and `displayVersion` in `build.gradle.kts` (keep in step with the Android versionName).
+2. Run `packaging/release.sh`. Files land in `build/release/`: the .deb, the .tar.gz and a `.sha256` for each.
+3. Attach all four to the GitHub release `vX.Y`, next to the APK.
+
+`./gradlew test` (or `gradle test`) renders every screen to `build/snapshots/` and checks the updater.
