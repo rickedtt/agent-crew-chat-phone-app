@@ -41,11 +41,12 @@ data class Msg(
             val time = parseTime(o.opt("time") ?: o.opt("timestamp") ?: o.opt("ts")) ?: return null
             val text = o.str("text") ?: o.str("body") ?: return null
             val id = o.str("id") ?: return null
+            val from = normalizeWho(o.str("from") ?: o.str("author"))
             return Msg(
                 id = id,
-                from = normalizeWho(o.str("from") ?: o.str("author")),
+                from = from,
                 to = normalizeTo(o.str("to")),
-                text = text,
+                text = if (from == com.usstaylor.bridge.CAPTAIN) text.replace(CAPTAIN_HEADER, "") else text,
                 time = time,
                 tag = o.str("tag") ?: o.str("re")?.let { "RE: $it" },
                 attachment = o.str("attachment"),
@@ -70,6 +71,9 @@ data class StatusRow(
 data class ShipStatus(val rows: Map<String, StatusRow>, val asOf: Long?, val source: String?)
 
 data class Mission(val title: String?, val stage: Int, val done: Set<Int>)
+
+/** "Thomas — 2026-12-20T06:34:38+00:00" header that mailbox files carry; the app shows its own 12-hour time instead. */
+private val CAPTAIN_HEADER = Regex("""\A\s*Thomas\s+[—-]\s+\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+\s*\n+""")
 
 fun JSONObject.str(k: String): String? =
     if (!has(k) || isNull(k)) null else opt(k)?.toString()?.takeIf { it.isNotBlank() }
@@ -137,3 +141,12 @@ fun isToday(ms: Long): Boolean =
     java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate() == java.time.LocalDate.now()
 /** "9:38 AM" today, "DEC 19 // 9:38 AM" otherwise. */
 fun stamp(ms: Long): String = if (isToday(ms)) clock(ms) else "${dayShort(ms)} // ${clock(ms)}"
+
+/**
+ * Stardate from the device clock, in the year.day form the 2009 films used (2258.42 = day 42 of 2258).
+ * Dec 20, 2026 reads 2026.354. Recomputed every minute; never hard-coded.
+ */
+fun stardate(ms: Long = System.currentTimeMillis()): String {
+    val d = java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
+    return "%d.%03d".format(Locale.US, d.year, d.dayOfYear)
+}
