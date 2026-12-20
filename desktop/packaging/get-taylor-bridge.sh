@@ -15,13 +15,22 @@ for c in curl tar; do command -v $c >/dev/null 2>&1 || { echo "Needs $c"; exit 1
 work=$(mktemp -d "${TMPDIR:-/tmp}/taylor-bridge.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
-say "Fetching Java 21 build kit (Eclipse Temurin)"
-jdk_url=$(curl -fsSL "https://api.github.com/repos/adoptium/temurin21-binaries/releases/latest" \
-  | grep -o '"browser_download_url": *"[^"]*OpenJDK21U-jdk_x64_linux_hotspot_[^"]*\.tar\.gz"' | head -1 | sed 's/.*"\(https[^"]*\)"/\1/')
-[ -n "$jdk_url" ] || { echo "Could not find the Java 21 download."; exit 1; }
-mkdir -p "$work/jdk"
-curl -fsSL "$jdk_url" | tar -xz -C "$work/jdk" --strip-components=1
-export JAVA_HOME="$work/jdk" PATH="$work/jdk/bin:$PATH"
+if [ -n "${TB_JAVA_HOME:-}" ]; then
+  export JAVA_HOME="$TB_JAVA_HOME"
+else
+  say "Fetching Java 21 build kit (Eclipse Temurin)"
+  mkdir -p "$work/jdk"
+  if ! curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse" -o "$work/jdk.tgz"; then
+    jdk_url=$(curl -fsSL "https://api.github.com/repos/adoptium/temurin21-binaries/releases/latest" \
+      | grep -o '"browser_download_url": *"[^"]*OpenJDK21U-jdk_x64_linux_hotspot_[^"]*\.tar\.gz"' | head -1 | sed 's/.*"\(https[^"]*\)"/\1/')
+    [ -n "$jdk_url" ] || { echo "Could not download Java 21."; exit 1; }
+    curl -fsSL "$jdk_url" -o "$work/jdk.tgz"
+  fi
+  tar -xzf "$work/jdk.tgz" -C "$work/jdk" --strip-components=1
+  rm -f "$work/jdk.tgz"
+  export JAVA_HOME="$work/jdk"
+fi
+export PATH="$JAVA_HOME/bin:$PATH"
 
 say "Fetching USS Taylor Bridge source ($REF)"
 mkdir -p "$work/src"
