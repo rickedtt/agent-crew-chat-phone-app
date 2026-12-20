@@ -39,7 +39,7 @@ fun Pill(
     size: TextUnit = 14.sp,
     shape: Shape = RoundedCornerShape(50),
     pad: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-    textColor: Color = L.Black,
+    textColor: Color = L.OnFill,
     onClick: (() -> Unit)? = null,
 ) {
     Box(
@@ -58,7 +58,7 @@ fun OutlinePill(text: String, color: Color, modifier: Modifier = Modifier, size:
     Box(
         modifier
             .clip(RoundedCornerShape(50))
-            .border(1.dp, color, RoundedCornerShape(50))
+            .border(1.dp, L.tint(color), RoundedCornerShape(50))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) { T(text.uppercase(), lc(size, color), maxLines = 1) }
@@ -92,16 +92,16 @@ fun Chip(status: String?, color: Color, size: TextUnit = 8.sp) {
         Modifier
             .padding(top = 2.dp)
             .clip(RoundedCornerShape(50))
-            .then(if (hollow) Modifier.border(1.dp, c, RoundedCornerShape(50)) else Modifier.background(c))
+            .then(if (hollow) Modifier.border(1.dp, L.tint(c), RoundedCornerShape(50)) else Modifier.background(c))
             .padding(horizontal = 5.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier.size(5.dp).clip(CircleShape)
-                .then(if (hollow) Modifier.border(1.dp, c, CircleShape) else Modifier.background(L.Black)),
+                .then(if (hollow) Modifier.border(1.dp, L.tint(c), CircleShape) else Modifier.background(L.OnFill)),
         )
         Spacer(Modifier.width(3.dp))
-        T(label.uppercase(), lc(size, if (hollow) c else L.Black), maxLines = 1)
+        T(label.uppercase(), lc(size, if (hollow) c else L.OnFill), maxLines = 1)
     }
 }
 
@@ -114,7 +114,7 @@ fun Meter(fill: Float?, color: Color, modifier: Modifier = Modifier, seg: Dp = 4
         val lit = if (fill == null) 0 else (fill * n).toInt()
         for (i in 0 until n) {
             drawRoundRect(
-                if (i < lit) color else L.Hair,
+                if (i < lit) L.tint(color) else L.Hair,
                 Offset(i * (s + g), 0f), Size(s, size.height), CornerRadius(1.5.dp.toPx()),
             )
         }
