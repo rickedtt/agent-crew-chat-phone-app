@@ -128,7 +128,7 @@ fun LogPanel(vm: BridgeVM, modifier: Modifier) {
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("TODAY", "WEEK", "ALL").forEach { f ->
                 if (f == filter) Pill(f, L.Gold, Modifier.heightIn(min = 36.dp), size = 12.sp, pad = PaddingValues(horizontal = 14.dp, vertical = 8.dp))
-                else Box(Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(50)).border(1.dp, L.Gold, RoundedCornerShape(50))
+                else Box(Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(50)).border(1.dp, L.tint(L.Gold), RoundedCornerShape(50))
                     .clickable { filter = f }.padding(horizontal = 14.dp, vertical = 8.dp)) { T(f, lc(12.sp, L.Gold)) }
             }
         }
