@@ -22,6 +22,7 @@ fakeroot sh -c "
   sed -i -e 's/^Name=.*/Name=USS Taylor Bridge/' -e 's/^Categories=.*/Categories=Network;Chat;/' build/debfix/opt/taylor-bridge/lib/*.desktop
   dpkg-deb -Zxz -b build/debfix '$out/taylor-bridge_${ver}_amd64.deb' >/dev/null
 "
+cp packaging/install.sh build/compose/binaries/main/app/taylor-bridge/install.sh
 tar -C build/compose/binaries/main/app -czf "$out/taylor-bridge-${ver}-linux-x64.tar.gz" taylor-bridge
 cd "$out"
 for f in *.deb *.tar.gz; do sha256sum "$f" > "$f.sha256"; done

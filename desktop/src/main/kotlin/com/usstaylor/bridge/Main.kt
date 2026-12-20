@@ -56,7 +56,7 @@ fun main() = application {
 
 /** Starts a fresh copy of the installed app, so the new version is the one running. */
 private fun restart() {
-    val installed = File("/opt/taylor-bridge/bin/taylor-bridge")
+    val installed = System.getProperty("jpackage.app-path")?.let(::File) ?: File("/opt/taylor-bridge/bin/taylor-bridge")
     val cmd = ProcessHandle.current().info().command().orElse(null)
     runCatching {
         if (installed.canExecute()) ProcessBuilder(installed.path).start()

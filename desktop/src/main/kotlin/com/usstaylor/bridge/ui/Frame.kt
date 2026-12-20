@@ -51,8 +51,10 @@ fun Header(vm: BridgeVM) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 T("STARDATE", lc(10.sp, weight = androidx.compose.ui.text.font.FontWeight.SemiBold))
-                // Formula not agreed yet, so no number is shown.
-                T("—", lc(26.sp))
+                // Year.day-of-year from this computer's clock, same as the phone (Dec 20, 2026 = 2026.354).
+                var sd by remember { mutableStateOf(stardate()) }
+                LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); sd = stardate() } }
+                T(sd, lc(22.sp), maxLines = 1)
             }
             Spacer(Modifier.height(5.dp))
             // Tap the version pill to check for an update.
@@ -197,7 +199,7 @@ fun UpdatePanel(vm: BridgeVM, onRestart: () -> Unit) {
                     lc(12.sp, L.Sky), Modifier.padding(top = 6.dp))
             }
             vm.updateError?.let { T(it.uppercase(), lc(12.sp, L.Red), Modifier.padding(top = 6.dp)) }
-            if (!vm.installed && vm.dlProgress == null) T("Linux asks for your password to install the new package.",
+            if (!vm.installed && vm.dlProgress == null) T(if (vm.release?.portable == true) "The new version replaces this copy in place." else "Linux asks for your password to install the new package.",
                 body(13.sp, L.Peach), Modifier.padding(top = 8.dp))
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (vm.installed) Pill("Restart", L.Gold, Modifier.heightIn(min = 44.dp), size = 16.sp,
@@ -212,3 +214,6 @@ fun UpdatePanel(vm: BridgeVM, onRestart: () -> Unit) {
         }
     }
 }
+
+/** Stardate as the crew agreed it: year.day-of-year, day padded to 3 digits. */
+fun stardate(d: java.time.LocalDate = java.time.LocalDate.now()): String = "%d.%03d".format(d.year, d.dayOfYear)

@@ -9,7 +9,9 @@ Mission Track, the 12-hour clock, NO DATA instead of guessed figures, and the sa
 * **Debian, Ubuntu, Mint, Pop!_OS:** download `taylor-bridge_X.Y.Z_amd64.deb` from the latest release and run
   `sudo apt install ./taylor-bridge_X.Y.Z_amd64.deb`. It appears in the app menu as *USS Taylor Bridge*
   and installs to `/opt/taylor-bridge`.
-* **Any other x86-64 distro:** unpack `taylor-bridge-X.Y.Z-linux-x64.tar.gz` and run `taylor-bridge/bin/taylor-bridge`.
+* **Arch, Omarchy, Fedora or any other x86-64 distro:** unpack `taylor-bridge-X.Y.Z-linux-x64.tar.gz` and run
+  `./taylor-bridge/install.sh`. No root needed: it installs to `~/.local/share/taylor-bridge-app`, adds
+  `taylor-bridge` to `~/.local/bin` and an app-menu launcher (it shows in the Omarchy/walker launcher).
 
 The Java runtime is bundled; nothing else needs installing.
 
@@ -22,9 +24,16 @@ The Java runtime is bundled; nothing else needs installing.
   `~/.local/share/taylor-bridge/`.
 
 ## Updates
-The UPDATE pill reads the releases of the repository set under SETUP and offers the newest release
-that carries a `.deb`. It downloads it, checks it against `<file>.deb.sha256` from the same release,
-and installs it with `pkexec dpkg -i` (the desktop's own password prompt), then offers RESTART.
+The UPDATE pill reads the releases of the repository set under SETUP and offers the newest
+non-prerelease that carries a Linux package. A .deb install in /opt takes the `.deb` (installed with
+`pkexec dpkg -i`, the desktop's own password prompt); every other install takes the tarball and swaps
+it in place, no password. Either way the file is checked against `<file>.sha256` from the same release,
+then RESTART is offered.
+
+The stardate is year.day-of-year from the computer's clock (Dec 20, 2026 = 2026.354), same as the phone.
+
+Release order note: on release v1.1 only, upload the Linux files before the APK's `.sha256`, because
+the Android v1.0 updater takes the last `.sha256` it finds.
 
 ## Building a release
 Needs JDK 21 (with jpackage), Gradle, `dpkg-deb` and `fakeroot`.

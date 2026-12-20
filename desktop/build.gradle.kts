@@ -7,8 +7,8 @@ plugins {
 }
 
 // Keep in step with the Android app's versionName; the Update button compares against it.
-val appVersion = "1.0.0"
-val displayVersion = "1.0"
+val appVersion = "1.1.0"
+val displayVersion = "1.1"
 // GitHub repository (OWNER/REPO) the Update button checks. Can be changed inside the app under SETUP.
 val updateRepo: String = (project.findProperty("updateRepo") as String?) ?: "rickedtt/agent-crew-chat-phone-app"
 

@@ -18,6 +18,8 @@ data class Release(
     val apkSize: Long,
     val shaUrl: String?,
     val fileName: String,
+    /** True when this is the portable .tar.gz (installs without root, for Arch and other non-Debian systems). */
+    val portable: Boolean = false,
 )
 
 /**
@@ -50,20 +52,31 @@ object Updater {
         return false
     }
 
+    /** Home of the running app (the folder holding bin/ and lib/), from the jpackage launcher. */
+    fun appHome(): File? = System.getProperty("jpackage.app-path")?.let { File(it).absoluteFile.parentFile?.parentFile }
+
+    /** The .deb fits a Debian-family system with the app in /opt; anything else (Arch, Omarchy, Fedora) takes the tarball. */
+    fun wantsPortable(): Boolean {
+        val home = appHome() ?: return !onPath("dpkg")
+        return !(onPath("dpkg") && home.path.startsWith("/opt/"))
+    }
+
     /** Picks the Linux package out of one release, or null if that release has none. */
-    fun fromRelease(o: JSONObject): Release? {
+    fun fromRelease(o: JSONObject, portable: Boolean = wantsPortable()): Release? {
         val tag = o.optString("tag_name")
         val assets = o.optJSONArray("assets") ?: return null
         val list = (0 until assets.length()).map { assets.getJSONObject(it) }
-        val deb = list.firstOrNull { it.optString("name").lowercase().endsWith(".deb") } ?: return null
-        val name = deb.optString("name")
+        val pick = if (portable) list.firstOrNull { it.optString("name").lowercase().endsWith("-linux-x64.tar.gz") }
+            else list.firstOrNull { it.optString("name").lowercase().endsWith(".deb") }
+        pick ?: return null
+        val name = pick.optString("name")
         val sha = list.firstOrNull { it.optString("name").equals("$name.sha256", ignoreCase = true) }
             ?.optString("browser_download_url")
         return Release(
-            tag = tag, version = tag.removePrefix("v").removePrefix("V"),
+            tag = tag, version = tag.removePrefix("linux-").removePrefix("v").removePrefix("V"),
             notes = o.optString("body").trim(),
-            apkUrl = deb.getString("browser_download_url"), apkSize = deb.optLong("size"), shaUrl = sha,
-            fileName = name,
+            apkUrl = pick.getString("browser_download_url"), apkSize = pick.optLong("size"), shaUrl = sha,
+            fileName = name, portable = portable,
         )
     }
 
@@ -122,13 +135,14 @@ object Updater {
         return out
     }
 
-    private fun onPath(cmd: String) = System.getenv("PATH").orEmpty().split(':').any { File(it, cmd).canExecute() }
+    fun onPath(cmd: String) = System.getenv("PATH").orEmpty().split(':').any { File(it, cmd).canExecute() }
 
     /**
      * Installs the checked .deb. pkexec shows the desktop's own password prompt; the Captain types it once.
      * Without pkexec the package is handed to the system's software installer instead.
      */
-    fun install(deb: File) {
+    fun install(deb: File, portable: Boolean = false) {
+        if (portable) { installPortable(deb); return }
         if (onPath("pkexec")) {
             installState.value = "WAITING FOR PASSWORD"
             val p = ProcessBuilder("pkexec", "dpkg", "-i", deb.absolutePath).redirectErrorStream(true).start()
@@ -146,5 +160,24 @@ object Updater {
             return
         }
         throw IOException("No installer found. The package is at ${deb.absolutePath}")
+    }
+
+    /** Unpacks the tarball beside the running copy, then swaps folders. No password needed: it is the Captain's own folder. */
+    private fun installPortable(tgz: File) {
+        val home = appHome() ?: throw IOException("Can't tell where the app is installed. Run install.sh from the new download.")
+        val parent = home.parentFile
+        if (!parent.canWrite()) throw IOException("No write access to ${parent.path}")
+        installState.value = "UNPACKING"
+        val stage = File(parent, ".taylor-bridge-new").apply { deleteRecursively(); mkdirs() }
+        val p = ProcessBuilder("tar", "-xzf", tgz.absolutePath, "-C", stage.absolutePath).redirectErrorStream(true).start()
+        val log = p.inputStream.bufferedReader().readText()
+        if (p.waitFor() != 0) { stage.deleteRecursively(); throw IOException("Unpack failed: " + log.lines().lastOrNull { it.isNotBlank() }.orEmpty()) }
+        val fresh = File(stage, "taylor-bridge")
+        if (!File(fresh, "bin/taylor-bridge").exists()) { stage.deleteRecursively(); throw IOException("The download did not contain the app") }
+        val old = File(parent, ".taylor-bridge-old").apply { deleteRecursively() }
+        if (!home.renameTo(old)) { stage.deleteRecursively(); throw IOException("Could not replace ${home.path}") }
+        if (!fresh.renameTo(home)) { old.renameTo(home); stage.deleteRecursively(); throw IOException("Could not replace ${home.path}") }
+        old.deleteRecursively(); stage.deleteRecursively()
+        installState.value = "INSTALLED // RESTART TO FINISH"
     }
 }

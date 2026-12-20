@@ -311,7 +311,7 @@ class BridgeVM(private val dirs: AppDirs = AppDirs.default()) {
             try {
                 val f = withContext(Dispatchers.IO) { Updater.download(dirs.cache, r) { p -> viewModelScope.launch { dlProgress = p } } }
                 dlProgress = 1f
-                withContext(Dispatchers.IO) { Updater.install(f) }
+                withContext(Dispatchers.IO) { Updater.install(f, r.portable) }
                 installed = true
             } catch (e: CancellationException) {
                 throw e
