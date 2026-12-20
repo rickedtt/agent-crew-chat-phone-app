@@ -10,3 +10,4 @@ keystore.properties
 fontdl/
 fonts2/
 app/bridge.json
+__pycache__/
