@@ -7,8 +7,8 @@ plugins {
 }
 
 // Keep in step with the Android app's versionName; the Update button compares against it.
-val appVersion = "1.1.0"
-val displayVersion = "1.1"
+val appVersion = "1.2.0"
+val displayVersion = "1.2"
 // GitHub repository (OWNER/REPO) the Update button checks. Can be changed inside the app under SETUP.
 val updateRepo: String = (project.findProperty("updateRepo") as String?) ?: "rickedtt/agent-crew-chat-phone-app"
 
@@ -24,14 +24,21 @@ dependencies {
 }
 
 // Version and update repo are baked in as a resource (the desktop equivalent of BuildConfig).
+// Commit and branch for source updates: set by get-taylor-bridge.sh (-PtbCommit, -PtbRef), else read from git.
+val tbCommit: String = (project.findProperty("tbCommit") as String?) ?: runCatching {
+    providers.exec { commandLine("git", "rev-parse", "HEAD"); isIgnoreExitValue = true }.standardOutput.asText.get().trim()
+}.getOrDefault("")
+val tbRef: String = (project.findProperty("tbRef") as String?) ?: "main"
+
 val genBuildInfo by tasks.registering {
     val out = layout.buildDirectory.dir("generated/buildinfo")
     inputs.property("v", displayVersion); inputs.property("r", updateRepo)
+    inputs.property("c", tbCommit); inputs.property("f", tbRef)
     outputs.dir(out)
     doLast {
         val f = out.get().file("buildinfo.properties").asFile
         f.parentFile.mkdirs()
-        f.writeText("version=$displayVersion\nrepo=$updateRepo\n")
+        f.writeText("version=$displayVersion\nrepo=$updateRepo\ncommit=$tbCommit\nref=$tbRef\n")
     }
 }
 sourceSets.main { resources.srcDir(genBuildInfo) }

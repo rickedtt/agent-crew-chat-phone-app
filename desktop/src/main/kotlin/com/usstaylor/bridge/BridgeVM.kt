@@ -79,7 +79,7 @@ class BridgeVM(private val dirs: AppDirs = AppDirs.default()) {
     init {
         load()
         startPolling()
-        checkUpdate(quiet = true)
+        viewModelScope.launch { while (isActive) { checkUpdate(quiet = true); delay(30 * 60_000L) } }
     }
 
     // ---------- persistence ----------
@@ -283,21 +283,35 @@ class BridgeVM(private val dirs: AppDirs = AppDirs.default()) {
         noteJob = viewModelScope.launch { delay(3500); versionNote = null }
     }
 
-    fun checkUpdate(quiet: Boolean = false) {
+    /** Release first (a newer packaged version), then, for source-built copies, a newer commit on the branch. */
+    fun checkUpdate(quiet: Boolean = false, openIfFound: Boolean = false) {
         if (repo.isBlank() || !repo.contains('/')) { if (!quiet) note("NO REPO SET"); return }
         if (!quiet) versionNote = "CHECKING…"
         viewModelScope.launch {
             try {
-                val r = withContext(Dispatchers.IO) { Updater.check(repo, versionName) }
+                val r = withContext(Dispatchers.IO) {
+                    val fromSource = BuildInfo.commit.isNotBlank() && Updater.appHome()?.path?.startsWith("/opt/") != true
+                    if (fromSource) Updater.checkSource(repo, BuildInfo.ref, BuildInfo.commit)
+                    else Updater.check(repo, versionName)
+                }
                 release = r
-                if (!quiet) note(if (r == null) "UP TO DATE" else "v${r.version} READY")
+                if (!quiet) note(if (r == null) "UP TO DATE" else "UPDATE READY")
+                if (r != null && openIfFound) showUpdate = true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (!quiet) note("CHECK FAILED")
+                if (openIfFound) { updateError = (e.message ?: "Check failed").take(140) }
             }
         }
     }
+
+    /** The always-visible UPDATE pill: opens the panel if an update is known, otherwise checks now. */
+    fun updatePressed() { if (release != null) showUpdate = true else checkUpdate(quiet = false, openIfFound = true) }
+
+    /** Current step of a source update ("BUILDING …"), shown in the update panel. */
+    var buildStep by mutableStateOf<String?>(null)
+        internal set
 
     /** Set once the new package is installed; the UI then offers RESTART. */
     var installed by mutableStateOf(false)
@@ -309,9 +323,14 @@ class BridgeVM(private val dirs: AppDirs = AppDirs.default()) {
         dlProgress = 0f
         viewModelScope.launch {
             try {
-                val f = withContext(Dispatchers.IO) { Updater.download(dirs.cache, r) { p -> viewModelScope.launch { dlProgress = p } } }
-                dlProgress = 1f
-                withContext(Dispatchers.IO) { Updater.install(f, r.portable) }
+                if (r.sourceSha != null) {
+                    dlProgress = 1f
+                    withContext(Dispatchers.IO) { Updater.installFromSource(dirs.cache, r, BuildInfo.ref) { l -> viewModelScope.launch { buildStep = l } } }
+                } else {
+                    val f = withContext(Dispatchers.IO) { Updater.download(dirs.cache, r) { p -> viewModelScope.launch { dlProgress = p } } }
+                    dlProgress = 1f
+                    withContext(Dispatchers.IO) { Updater.install(f, r.portable) }
+                }
                 installed = true
             } catch (e: CancellationException) {
                 throw e

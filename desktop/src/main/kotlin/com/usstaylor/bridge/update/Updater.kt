@@ -20,6 +20,10 @@ data class Release(
     val fileName: String,
     /** True when this is the portable .tar.gz (installs without root, for Arch and other non-Debian systems). */
     val portable: Boolean = false,
+    /** Set for a source update: the commit to build. The app rebuilds itself from it with get-taylor-bridge.sh. */
+    val sourceSha: String? = null,
+    /** Branch a source update follows. */
+    val track: String? = null,
 )
 
 /**
@@ -98,6 +102,63 @@ object Updater {
         } finally {
             c.disconnect()
         }
+    }
+
+    /**
+     * Source updates, for copies built by get-taylor-bridge.sh (the Omarchy install): newer when the branch it
+     * follows has moved past the commit it was built from. Works with no GitHub release at all.
+     */
+    fun checkSource(repo: String, ref: String, built: String): Release? {
+        if (ref.isBlank() || built.isBlank()) return null
+        val c = conn("https://api.github.com/repos/${repo.trim()}/commits/${java.net.URLEncoder.encode(ref, "UTF-8")}")
+        try {
+            // A merged-and-deleted branch: follow main from then on.
+            if (c.responseCode == 404 || c.responseCode == 422) {
+                if (ref != "main") return checkSource(repo, "main", built)
+                throw IOException("Branch $ref not found in $repo")
+            }
+            if (c.responseCode == 403 || c.responseCode == 429) throw IOException("GitHub rate limit, try again in an hour")
+            if (c.responseCode !in 200..299) throw IOException("GitHub answered ${c.responseCode}")
+            val o = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+            val sha = o.getString("sha")
+            if (sha.equals(built, ignoreCase = true)) return null
+            val msg = o.optJSONObject("commit")?.optString("message").orEmpty().trim()
+            return Release(
+                tag = sha.take(7), version = "build ${sha.take(7)}", notes = msg,
+                apkUrl = "https://raw.githubusercontent.com/${repo.trim()}/$sha/desktop/packaging/get-taylor-bridge.sh",
+                apkSize = 0, shaUrl = null, fileName = "get-taylor-bridge.sh", portable = true, sourceSha = sha, track = ref,
+            )
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    /**
+     * Rebuilds and reinstalls from [r]'s commit by running its own get-taylor-bridge.sh (for this user, no sudo).
+     * [line] gets each "== step" line so the panel can show where it is.
+     */
+    fun installFromSource(cache: File, r: Release, ref: String, line: (String) -> Unit) {
+        val dir = File(cache, "updates").apply { mkdirs() }
+        val script = File(dir, "get-taylor-bridge.sh")
+        val c = conn(r.apkUrl)
+        try {
+            if (c.responseCode !in 200..299) throw IOException("Installer download answered ${c.responseCode}")
+            c.inputStream.use { inp -> script.outputStream().use { inp.copyTo(it) } }
+        } finally { c.disconnect() }
+        val log = File(dir, "update.log")
+        val pb = ProcessBuilder("sh", script.absolutePath).redirectErrorStream(true)
+        pb.environment()["TB_REF"] = r.sourceSha
+        pb.environment()["TB_TRACK"] = r.track ?: ref
+        val p = pb.start()
+        log.bufferedWriter().use { w ->
+            p.inputStream.bufferedReader().forEachLine { l ->
+                w.write(l); w.newLine(); w.flush()
+                val clean = l.replace(Regex("\u001B\\[[0-9;]*m"), "")
+                if (clean.startsWith("== ")) line(clean.removePrefix("== ").uppercase())
+            }
+        }
+        if (p.waitFor() != 0) throw IOException("Update build failed. Details: ${log.absolutePath}")
+        installState.value = "INSTALLED // RESTART TO FINISH"
     }
 
     /** Downloads into ~/.cache/taylor-bridge/updates, then checks SHA-256 against the .sha256 file when there is one. */

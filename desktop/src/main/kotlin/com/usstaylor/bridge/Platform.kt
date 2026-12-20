@@ -13,6 +13,9 @@ object BuildInfo {
     }
     val version: String = p.getProperty("version", "0.0")
     val repo: String = p.getProperty("repo", "")
+    /** Git commit this copy was built from, and the branch it follows for source updates. Blank if unknown. */
+    val commit: String = p.getProperty("commit", "")
+    val ref: String = p.getProperty("ref", "")
 }
 
 /** XDG folders: settings in ~/.config, chat history in ~/.local/share, downloads in ~/.cache. */

@@ -62,16 +62,16 @@ fun Header(vm: BridgeVM) {
                 .clickable { vm.checkUpdate() }.padding(vertical = 3.dp), contentAlignment = Alignment.Center) {
                 T(vm.versionNote ?: "LCARS v${vm.versionName}", lc(12.sp), maxLines = 1)
             }
+            // Always there: lit orange when an update is waiting, otherwise a click checks for one.
             val r = vm.release
-            if (r != null) {
-                var showVer by remember { mutableStateOf(false) }
-                Spacer(Modifier.height(4.dp))
-                Box(Modifier.fillMaxWidth().heightIn(min = 30.dp).clip(RoundedCornerShape(50)).background(L.Orange)
-                    .border(2.dp, L.Black, RoundedCornerShape(50))
-                    .combinedClickable(onClick = { vm.showUpdate = true }, onLongClick = { showVer = !showVer })
-                    .padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-                    T(if (showVer) "v${r.version}" else "▲ UPDATE", lc(13.sp), maxLines = 1)
-                }
+            var showVer by remember { mutableStateOf(false) }
+            Spacer(Modifier.height(4.dp))
+            Box(Modifier.fillMaxWidth().heightIn(min = 30.dp).clip(RoundedCornerShape(50))
+                .background(if (r != null) L.Orange else L.Black)
+                .border(2.dp, if (r != null) L.Black else L.Orange, RoundedCornerShape(50))
+                .combinedClickable(onClick = { vm.updatePressed() }, onLongClick = { showVer = !showVer })
+                .padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+                T(if (showVer && r != null) r.version.uppercase() else "▲ UPDATE", lc(13.sp, if (r != null) L.Black else L.Orange), maxLines = 1)
             }
         }
     }
@@ -185,7 +185,7 @@ fun UpdatePanel(vm: BridgeVM, onRestart: () -> Unit) {
                 .background(L.Orange).padding(start = 14.dp, top = 14.dp, bottom = 14.dp)
                 .background(L.Black).clickable(enabled = false) {}.padding(14.dp),
         ) {
-            Pill("Update // v${r.version}", L.Orange, size = 18.sp)
+            Pill(if (r.sourceSha != null) "Update // ${r.version}" else "Update // v${r.version}", L.Orange, size = 18.sp)
             T("INSTALLED: v${vm.versionName}", lc(12.sp, L.Mute), Modifier.padding(top = 8.dp))
             Column(Modifier.padding(vertical = 10.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
                 T(r.notes.ifBlank { "No release notes were published with this version." }, body(14.sp))
@@ -195,11 +195,12 @@ fun UpdatePanel(vm: BridgeVM, onRestart: () -> Unit) {
                 Box(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(3.dp)).background(L.Hair)) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(L.Sky))
                 }
-                T(if (p < 1f) "DOWNLOADING ${(p * 100).toInt()}%" else (installState ?: "CHECKED // INSTALLING"),
+                T(if (p < 1f) "DOWNLOADING ${(p * 100).toInt()}%" else (installState ?: vm.buildStep ?: "CHECKED // INSTALLING"),
                     lc(12.sp, L.Sky), Modifier.padding(top = 6.dp))
             }
             vm.updateError?.let { T(it.uppercase(), lc(12.sp, L.Red), Modifier.padding(top = 6.dp)) }
-            if (!vm.installed && vm.dlProgress == null) T(if (vm.release?.portable == true) "The new version replaces this copy in place." else "Linux asks for your password to install the new package.",
+            if (!vm.installed && vm.dlProgress == null) T(if (vm.release?.sourceSha != null) "Builds the new version from source on this computer (a few minutes), then replaces this copy. No password needed."
+                else if (vm.release?.portable == true) "The new version replaces this copy in place." else "Linux asks for your password to install the new package.",
                 body(13.sp, L.Peach), Modifier.padding(top = 8.dp))
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (vm.installed) Pill("Restart", L.Gold, Modifier.heightIn(min = 44.dp), size = 16.sp,
