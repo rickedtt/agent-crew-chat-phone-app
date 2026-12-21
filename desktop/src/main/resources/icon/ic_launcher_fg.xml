@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Communicator-badge style chevron: a gold arrowhead over an oval backing, on the 108dp adaptive canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Oval backing, tilted like the badge -->
+    <group android:pivotX="54" android:pivotY="57" android:rotation="-24">
+        <path android:fillColor="#B8BCC8"
+            android:pathData="M24,57 a30,14 0 1,0 60,0 a30,14 0 1,0 -60,0 Z" />
+        <path android:fillColor="#00000000" android:strokeColor="#E0C38C" android:strokeWidth="2"
+            android:pathData="M24,57 a30,14 0 1,0 60,0 a30,14 0 1,0 -60,0 Z" />
+    </group>
+    <!-- Arrowhead chevron with a curved, notched base -->
+    <path android:fillColor="#E0C38C" android:strokeColor="#7A5A2A" android:strokeWidth="1.2"
+        android:strokeLineJoin="round"
+        android:pathData="M54,23 C60,42 67,63 76,84 C68,76 61,72 54,71 C47,72 40,76 32,84 C41,63 48,42 54,23 Z" />
+    <!-- Inner bevel line -->
+    <path android:fillColor="#00000000" android:strokeColor="#9C7A45" android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M54,36 L54,62" />
+</vector>
